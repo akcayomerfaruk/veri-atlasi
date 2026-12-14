@@ -1,0 +1,22 @@
+.atlas-tooltip {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  max-width: min(320px, 100vw - 24px);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 10px 14px;
+  border: 1px solid #cddace;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px #24332b1c;
+  font-size: 13px;
+  line-height: 1.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-tooltip { animation: tooltip-enter 160ms ease-out; }
+  @keyframes tooltip-enter { from { opacity: 0; transform: translateY(4px); } }
+}

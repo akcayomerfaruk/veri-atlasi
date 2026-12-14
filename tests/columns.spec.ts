@@ -1,0 +1,136 @@
+import { columnStatistics } from '../src/data/columnStatistics'
+import { parseCsv } from '../src/data/csv'
+import { applyKinds } from '../src/data/columnTypes'
+import { expect, test } from '@playwright/test'
+import { button, choose, section, upload } from './support'
+
+test('filtering columns keeps the inspected column and returning resets the list', async ({ page }) => {
+  await page.goto('/')
+  await section(page, 'Sütunlar').click()
+  const title = page.locator('#column-detail-title')
+  const search = page.getByLabel('Sütun adına göre ara')
+  await search.fill('sehir')
+  await expect(page.locator('.column-list button')).toHaveCount(1)
+  await expect(title).toHaveText('Sipariş No')
+  await button(page, 'Şehir Kategorik').click()
+  await choose(page, /^Tür filtresi:/, 'Sayısal')
+  await expect(page.getByText('Eşleşen sütun yok.')).toBeVisible()
+  await expect(title).toHaveText('Şehir')
+  await button(page, 'Filtreleri temizle').click()
+  await button(page, 'Müşteri Yaşı Sayısal').click()
+  await expect(page.locator('.column-stats')).toContainText('%3,52 benzersizlik')
+  await button(page, 'Kupon Kodu Boş').click()
+  await expect(page.locator('.column-stats .metric-caption').last()).toHaveText('—')
+  await section(page, 'Veri bulguları').click()
+  await section(page, 'Sütunlar').click()
+  await expect(title).toHaveText('Sipariş No')
+  await expect(button(page, 'Sipariş No Kimlik')).toBeInViewport()
+})
+
+test('compact picker and desktop list share selection with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  await section(page, 'Sütunlar').click()
+  await expect(page.locator('.column-browser')).toBeHidden()
+  await choose(page, /^İncelenen sütun:/, 'Kupon Kodu Boş')
+  await expect(page.locator('#column-detail-title')).toHaveText('Kupon Kodu')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(button(page, 'Kupon Kodu Boş')).toBeInViewport()
+  await button(page, 'İade Durumu Kategorik').click()
+  expect(await page.locator('.column-indicator').evaluate(el => el.getAnimations().length)).toBe(0)
+})
+
+test('detail counts distinguish repeated IDs, extra rows, ties and missing values', () => {
+  const data = applyKinds(parseCsv('id,grup,metin\nA,x,Ev\nA,y,İki ev\nA,x,\nB,y,\nB,,\nC,,', 'stats', 'stats.csv'), { 0: 'id', 2: 'text' })
+  expect(columnStatistics(data, 0)).toMatchObject({
+    type: 'id', involved: 5, extra: 3, repeated: [{ label: 'A', count: 3 }, { label: 'B', count: 2 }],
+  })
+  expect(columnStatistics(data, 1)).toMatchObject({ type: 'category', peak: 2, modes: [{ label: 'x' }, { label: 'y' }] })
+  expect(columnStatistics(data, 2)).toMatchObject({ type: 'text', characters: 4, words: 1.5, longest: 6 })
+})
+
+test('column details adapt to the example dataset without changing the overview', async ({ page }) => {
+  await page.goto('/')
+  await section(page, 'Sütunlar').click()
+  await page.getByRole('button', { name: 'Sütun türü: Kimlik (Otomatik)' }).click()
+  const kindOptions = page.getByRole('listbox', { name: 'Sütun türü' }).getByRole('option')
+  await expect(kindOptions).toHaveText(['Kategorik', 'Metin', 'Kimlik (Otomatik)'])
+  await expect(kindOptions.nth(2)).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Escape')
+  const summary = page.locator('.inspector-summary')
+  await expect(summary.locator('dd')).toHaveText(['12', '12', '24'])
+  await button(page, 'Sonraki satırlar').click()
+  await expect(page.locator('.identity-details tbody tr')).toHaveCount(2)
+  await button(page, 'Sipariş Tarihi Tarih').click()
+  await expect(summary.locator('dd')).toHaveText(['1 Oca 2025', '31 Ara 2025', '359'])
+  await button(page, 'Şehir Kategorik').click()
+  await expect(summary.locator('dd')).toHaveText(['İstanbul', '390', '%26'])
+  await button(page, 'Müşteri Yorumu Metin').click()
+  await expect(page.locator('.text-examples li')).toHaveCount(3)
+  await button(page, 'Kupon Kodu Boş').click()
+  await expect(page.getByText('Bu sütun tamamen boş')).toBeVisible()
+  await section(page, 'Genel bakış').click()
+  await expect(page.locator('.identity-stats')).toBeVisible()
+})
+
+test('overview shortcut opens selected column with accessible help and all outlier rows', async ({ page }) => {
+  await page.goto('/')
+  await choose(page, /^Dağılım sütunu:/, 'Toplam Tutar Sayısal')
+  await button(page, 'Sütun ayrıntılarını incele').click()
+  await expect(page.locator('#column-detail-title')).toHaveText('Toplam Tutar')
+  const help = button(page, 'Standart sapma hakkında bilgi')
+  await help.hover()
+  await expect(page.getByRole('tooltip')).toContainText('yayılım')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tooltip')).toBeHidden()
+  const inspect = button(page, 'Aykırı değerleri incele')
+  await inspect.click()
+  const dialog = page.getByRole('dialog', { name: 'Aykırı değer adayları' })
+  await expect(dialog).toContainText('115 aday')
+  await expect(dialog.locator('tbody tr')).toHaveCount(10)
+  await dialog.getByRole('button', { name: 'Sayfa 12', exact: true }).click()
+  await expect(dialog.locator('tbody tr')).toHaveCount(5)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(inspect).toBeFocused()
+  await section(page, 'Genel bakış').click()
+  await section(page, 'Sütunlar').click()
+  await expect(page.locator('#column-detail-title')).toHaveText('Sipariş No')
+})
+
+test('outlier inspection preserves source row numbers, repeated values and both directions', async ({ page }) => {
+  await page.goto('/')
+  await upload(page, 'adaylar.csv', 'ölçüm;grup\n-80;A\n;B\n1;C\n2;D\n3;E\n4;F\n5;G\n6;H\n7;I\n90;J\n90;K')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await button(page, 'Sütun ayrıntılarını incele').click()
+  await button(page, 'Aykırı değerleri incele').click()
+  const table = page.getByRole('dialog').locator('tbody')
+  await expect(table.locator('th')).toHaveText(['1','10','11'])
+  await expect(table.locator('.numeric')).toHaveText(['-80','90','90'])
+  await expect(table.locator('td:last-child')).toHaveText(['Alt sınırın altında','Üst sınırın üzerinde','Üst sınırın üzerinde'])
+  expect(await page.getByRole('dialog').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test('compound identity names require distinct short values and respect overrides', () => {
+  const ids = ['PassengerId', 'CustomerID', 'OrderId', 'EmployeeNumber', 'customer_id', 'siparisNo', 'MüşteriKodu']
+  const measures = ['Paid', 'Valid', 'CustomerAge', 'OrderTotal', 'NumberOfItems', 'ItemCount', 'DiscountRate', 'Pclass', 'Survived', 'OrderIdCount']
+  const names = [...ids, ...measures]
+  const data = parseCsv([names.join(','), ...[0, 1].map(n => names.map(() => n).join(','))].join('\n'), 'types', 'types.csv')
+  expect(data.columns.map(c => c.kind)).toEqual([...ids.map(() => 'id'), ...measures.map(() => 'number')])
+  expect(applyKinds(data, { 0: 'number' }).columns[0].numeric?.mean).toBe(0.5)
+  expect(data.columns[0].numeric).toBeNull()
+  const mixed = parseCsv('OrderId,CustomerID\n1,2025-01-01\n1,2025-01-02', 'mixed', 'mixed.csv')
+  expect(mixed.columns.map(c => c.kind)).toEqual(['number', 'date'])
+})
+
+test('weighted text bins preserve repeated records, code points and sample order', () => {
+  const labels = Array.from({ length: 13 }, (_, i) => 'a'.repeat(i + 1))
+  const csv = ['Yorum,n', ...[...labels, '😊', '😊', 'iki kelime', ''].map((v, i) => v + ',' + i)].join('\n')
+  const stats = columnStatistics(parseCsv(csv, 'text', 'text.csv'), 0)
+  if (stats.type !== 'text') throw new Error('Expected text statistics')
+  expect(stats.characterBars.map(b => b.count)).toEqual([4, 2, 2, 2, 3, 2, 1])
+  expect(stats.wordBars.map(b => b.count)).toEqual([15, 1])
+  expect(stats.examples.map(b => b.label)).toEqual(['😊', 'a', 'aa'])
+})

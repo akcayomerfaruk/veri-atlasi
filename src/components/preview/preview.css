@@ -1,0 +1,111 @@
+.preview-panel { --preview-inset: 18px; }
+.preview-panel .preview-heading { padding: 15px var(--preview-inset); }
+.preview-frame {
+  position: relative;
+  overflow: hidden;
+  margin-inline: var(--preview-inset);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.preview-panel .table-scroll {
+  max-height: min(65vh, 600px);
+  border: 0;
+  border-radius: 0;
+}
+.preview-panel tr > th:first-child {
+  position: sticky;
+  left: 0;
+  border-right: 1px solid var(--line);
+  text-align: center;
+}
+.preview-panel thead th[aria-sort] { background: #194b39; }
+.preview-panel .sort-column small, .preview-panel .sort-column span svg { color: #d0ebdc; }
+.preview-panel thead th:first-child { z-index: 3; }
+.preview-panel tbody th { z-index: 1; }
+.preview-panel .numeric { text-align: right; }
+.sort-column {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-weight: 650;
+  justify-items: start;
+}
+.numeric .sort-column { margin-left: auto; justify-items: end; }
+.sort-column span, .sort-column small { display: flex; align-items: center; gap: 5px; }
+.sort-column small { margin: 0; font-size: 11px; }
+
+.numeric .sort-column span { flex-direction: row-reverse; }
+.preview-panel thead th:has(.sort-column:enabled:hover) { background: #1c543f; }
+.preview-panel thead th:first-child { border-right-color: #ffffff30; }
+.preview-panel .sort-column:focus-visible { outline-color: white; }
+.preview-panel th[aria-sort] .sort-column span svg { color: white; }
+.preview-panel .missing-value { background: #f8f2e5; border-radius: 5px; padding: 0 6px; }
+.preview-panel .preview-empty {
+  position: sticky;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 36px 12px;
+}
+.preview-empty strong { font-size: 15px; color: var(--ink); }
+.preview-empty button { margin-top: 6px; }
+.preview-footer, .preview-size { display: flex; align-items: center; gap: 10px; }
+.preview-footer {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding: 14px var(--preview-inset);
+  font-size: 12px;
+  color: var(--muted);
+}
+.preview-size .picker-button { width: 78px; min-height: 34px; padding: 5px 9px; font-size: 13px; }
+.preview-footer .pagination { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.preview-footer .pagination button { width: auto; min-width: 34px; padding: 0 6px; border-radius: 10px; }
+.preview-footer .pagination button[aria-current] { background: var(--green); color: white; border-color: var(--green); }
+@media (max-width: 520px) {
+  .preview-panel { --preview-inset: 12px; }
+  .preview-footer { padding: 12px; }
+  .preview-footer .pagination { gap: 4px; }
+  .preview-panel th, .preview-panel td { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-panel thead th, .preview-panel tbody tr, .preview-panel tbody th { transition: none; }
+}
+
+.preview-range { padding-left: 12px; border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.preview-footer .pagination button { transition: background-color 150ms ease, color 150ms ease; }
+.preview-footer .pagination button[aria-current]:hover { background: var(--green); }
+.page-jump {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px;
+  width: 192px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px #24332b20;
+}
+.page-jump:popover-open { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.page-jump label { grid-column: 1/-1; font-weight: 600; }
+.page-jump input { appearance: textfield; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
+.page-jump input:focus { outline: none; border-color: #89958e; }
+.page-jump input::-webkit-inner-spin-button,
+.page-jump input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+@media (max-width: 600px) {
+  .preview-footer .pagination { gap: 3px; }
+  .preview-footer .pagination button { min-width: 27px; padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-jump:popover-open { animation: preview-enter 150ms ease-out; }
+  @keyframes preview-enter { from { opacity: 0; transform: translateY(3px); } }
+}
+
+.preview-controls .reset-preview:disabled { opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  .preview-footer .pagination button { transition: none; }
+}
