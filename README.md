@@ -4,7 +4,7 @@
 
 ## Canlı Uygulama
 
-- **Canlı site:** [LIVE_URL](LIVE_URL)
+- **Canlı site:** https://veri-atlasi.netlify.app
 
 *(Uygulama ilk açıldığında 1.500 satır ve 19 sütundan oluşan kurgusal `e_ticaret_2025.csv` örnek veri seti ve 4 örnek inceleme notu ile gelir.)*
 
