@@ -294,7 +294,7 @@ th small { display: block; margin-top: 2px; font-weight: 450; color: var(--muted
 .pagination button:hover:not(:disabled) { background: var(--green-light); }
 .pagination button:disabled { color: #687b6e; background: #f3f5ee; }
 
-.quick-note { border-radius: 999px; position: fixed; z-index: 5; bottom: max(19px, env(safe-area-inset-bottom)); right: max(20px, env(safe-area-inset-right)); box-shadow: 0 6px 22px #252c2843; }
+.quick-note { border-radius: 999px; position: fixed; z-index: 5; bottom: max(19px, env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left)); box-shadow: 0 6px 22px #252c2843; }
 .main-content:has(.quick-note) .content { padding-bottom: 75px; }
 .success-toast-region { position: fixed; z-index: 20; inset: max(15px, env(safe-area-inset-top)) auto auto 50%; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; }
 .success-toast { display: flex; align-items: center; gap: 8px; padding: 9px 15px 9px 11px; background: var(--panel); color: #214f37; border: 1px solid #ccdccd; border-radius: 13px; box-shadow: 0 8px 24px #17332625; transform: translateX(-50%); font-size: 14px; font-weight: 680; animation: success-toast-in-out 3s ease-in-out both; }
@@ -492,7 +492,7 @@ th small { display: block; margin-top: 2px; font-weight: 450; color: var(--muted
   .metric { padding: 13px 15px; }
 }
 @media (max-width: 520px) {
-  .primary-button.quick-note { width: 43px; height: 43px; padding: 0; right: 12px; }
+  .primary-button.quick-note { width: 43px; height: 43px; padding: 0; left: 12px; }
   .quick-note span { position: absolute; clip-path: inset(50%); }
   .workspace-header { padding-inline: 10px; }
   .workspace-bar .primary-button { min-height: 38px; padding-inline: 10px; }
